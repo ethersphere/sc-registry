@@ -21,11 +21,13 @@ const REGISTRY_ADDRESS = process.env.REGISTRY_ADDRESS as `0x${string}`;
 const VERSION = process.env.VERSION;
 const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY ?? "";
 
-const ETHERSCAN_API_URLS: Record<string, string> = {
-  mainnet: "https://api.etherscan.io/api",
-  sepolia: "https://api-sepolia.etherscan.io/api",
-  holesky: "https://api-holesky.etherscan.io/api",
-  gnosis: "https://api.gnosisscan.io/api",
+const ETHERSCAN_V2_BASE = "https://api.etherscan.io/v2/api";
+
+const CHAIN_IDS: Record<string, number> = {
+  mainnet: 1,
+  sepolia: 11155111,
+  holesky: 17000,
+  gnosis: 100,
 };
 
 const BUNDLE_FIELDS = [
@@ -71,14 +73,17 @@ interface ContractInfo {
   deployTxHash: string;
 }
 
+function etherscanUrl(chainId: number, params: Record<string, string>): string {
+  const qs = new URLSearchParams({ chainid: String(chainId), ...params, apikey: ETHERSCAN_API_KEY });
+  return `${ETHERSCAN_V2_BASE}?${qs}`;
+}
+
 async function fetchContractInfo(
-  apiBase: string,
+  chainId: number,
   address: string,
-  apiKey: string,
 ): Promise<ContractInfo> {
   // 1. Source code + ABI (verified contracts)
-  const sourceUrl = `${apiBase}?module=contract&action=getsourcecode&address=${address}&apikey=${apiKey}`;
-  const sourceResp = await fetch(sourceUrl);
+  const sourceResp = await fetch(etherscanUrl(chainId, { module: "contract", action: "getsourcecode", address }));
   const sourceJson = (await sourceResp.json()) as {
     status: string;
     result: Array<{ ContractName: string; ABI: string }>;
@@ -92,16 +97,14 @@ async function fetchContractInfo(
   }
 
   // 2. Runtime bytecode (what lives at the address now)
-  const codeUrl = `${apiBase}?module=proxy&action=eth_getCode&address=${address}&tag=latest&apikey=${apiKey}`;
-  const codeResp = await fetch(codeUrl);
+  const codeResp = await fetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getCode", address, tag: "latest" }));
   const codeJson = (await codeResp.json()) as { result: string };
   const runtimeBytecode = codeJson.result ?? "0x";
 
   // 3. Deploy tx (first tx to this address) -- gives us block + tx hash
   let deployBlock = "unknown";
   let deployTxHash = "unknown";
-  const txUrl = `${apiBase}?module=account&action=txlist&address=${address}&startblock=0&endblock=99999999&page=1&offset=1&sort=asc&apikey=${apiKey}`;
-  const txResp = await fetch(txUrl);
+  const txResp = await fetch(etherscanUrl(chainId, { module: "account", action: "txlist", address, startblock: "0", endblock: "99999999", page: "1", offset: "1", sort: "asc" }));
   const txJson = (await txResp.json()) as {
     status: string;
     result: Array<{ blockNumber: string; hash: string }>;
@@ -114,8 +117,7 @@ async function fetchContractInfo(
   // 4. Creation bytecode (from the deploy transaction's input data)
   let creationBytecode = "0x";
   if (deployTxHash !== "unknown") {
-    const txDetailUrl = `${apiBase}?module=proxy&action=eth_getTransactionByHash&txhash=${deployTxHash}&apikey=${apiKey}`;
-    const txDetailResp = await fetch(txDetailUrl);
+    const txDetailResp = await fetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getTransactionByHash", txhash: deployTxHash }));
     const txDetailJson = (await txDetailResp.json()) as {
       result: { input: string } | null;
     };
@@ -142,12 +144,10 @@ async function main() {
   const { viem, networkName } = await network.connect();
   const client = await viem.getPublicClient();
 
-  const apiBase = ETHERSCAN_API_URLS[networkName];
-  if (!apiBase) {
-    console.error(
-      `No Etherscan API URL configured for network: ${networkName}`,
-    );
-    console.error(`Available: ${Object.keys(ETHERSCAN_API_URLS).join(", ")}`);
+  const chainId = CHAIN_IDS[networkName];
+  if (!chainId) {
+    console.error(`No chain ID configured for network: ${networkName}`);
+    console.error(`Available: ${Object.keys(CHAIN_IDS).join(", ")}`);
     process.exitCode = 1;
     return;
   }
@@ -185,7 +185,7 @@ async function main() {
     console.log(`  --- ${field} (${addr}) ---`);
 
     try {
-      const info = await fetchContractInfo(apiBase, addr, ETHERSCAN_API_KEY);
+      const info = await fetchContractInfo(chainId, addr);
       console.log(`    Contract name:      ${info.contractName}`);
       console.log(`    Deploy block:       ${info.deployBlock}`);
       console.log(`    Deploy tx:          ${info.deployTxHash}`);

@@ -77,9 +77,18 @@ For each address in the bundle, there are 4 things to fetch.
 
 ### 1. Get ABI + contract name (verified source)
 
+All Etherscan API calls use the **V2 endpoint**: `https://api.etherscan.io/v2/api` with a `chainid` parameter.
+
+| Network | Chain ID |
+|---------|----------|
+| Ethereum Mainnet | `1` |
+| Sepolia | `11155111` |
+| Gnosis/xDai | `100` |
+
 ```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=contract\
+curl -s "https://api.etherscan.io/v2/api\
+?chainid=11155111\
+&module=contract\
 &action=getsourcecode\
 &address=<CONTRACT_ADDRESS>\
 &apikey=<ETHERSCAN_API_KEY>"
@@ -92,8 +101,9 @@ Response fields: `.result[0].ContractName`, `.result[0].ABI`
 The operational bytecode currently stored at the address. Use this to verify the deployed code matches what you expect.
 
 ```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=proxy\
+curl -s "https://api.etherscan.io/v2/api\
+?chainid=11155111\
+&module=proxy\
 &action=eth_getCode\
 &address=<CONTRACT_ADDRESS>\
 &tag=latest\
@@ -107,8 +117,9 @@ Response field: `.result` (hex-encoded runtime bytecode)
 The first transaction to the address is the deployment.
 
 ```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=account\
+curl -s "https://api.etherscan.io/v2/api\
+?chainid=11155111\
+&module=account\
 &action=txlist\
 &address=<CONTRACT_ADDRESS>\
 &startblock=0\
@@ -126,22 +137,15 @@ Response fields: `.result[0].blockNumber`, `.result[0].hash`
 Using the deploy tx hash from step 3, fetch the full transaction to get its `input` field. This is the creation bytecode: constructor code + constructor arguments appended at the end.
 
 ```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=proxy\
+curl -s "https://api.etherscan.io/v2/api\
+?chainid=11155111\
+&module=proxy\
 &action=eth_getTransactionByHash\
 &txhash=<DEPLOY_TX_HASH>\
 &apikey=<ETHERSCAN_API_KEY>"
 ```
 
 Response field: `.result.input` (hex-encoded creation bytecode)
-
-## Etherscan API URLs
-
-| Network | API base URL |
-|---------|-------------|
-| Ethereum Mainnet | `https://api.etherscan.io/api` |
-| Sepolia | `https://api-sepolia.etherscan.io/api` |
-| Gnosis/xDai | `https://api.gnosisscan.io/api` |
 
 ## Complete flow
 
