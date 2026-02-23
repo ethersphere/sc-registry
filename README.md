@@ -17,6 +17,7 @@ Each registered version stores:
 
 | Field | Description |
 |-------|-------------|
+| `bzzToken` | BZZ token contract |
 | `postageStamp` | PostageStamp contract |
 | `redistribution` | Redistribution contract |
 | `staking` | Staking contract |
@@ -101,6 +102,7 @@ After deployment, only the admin (your Gnosis Safe) can call `registerVersion`. 
    | Parameter | Example value |
    |-----------|---------------|
    | `version` | `1.0.0` |
+   | `b.bzzToken` | `0x6aab14fe9cccd64a502d23842d916eb5321c26e7` |
    | `b.postageStamp` | `0x621e455C4a139f5C4e4A8122Ce55Dc21630769E4` |
    | `b.redistribution` | `0xc2d5a532cf69AA9A1378737D8cCDEF884B6F7d00` |
    | `b.staking` | `0xfC28330f1ecE0ef2371B724E0D19c1EE60B728bD` |
@@ -127,6 +129,7 @@ If the Safe UI asks for the ABI, use this minimal snippet for Transaction Builde
         "name": "b",
         "type": "tuple",
         "components": [
+          { "name": "bzzToken", "type": "address" },
           { "name": "postageStamp", "type": "address" },
           { "name": "redistribution", "type": "address" },
           { "name": "staking", "type": "address" },
@@ -152,9 +155,9 @@ If you prefer to paste raw hex calldata (e.g. via the Safe API or CLI), you can 
 
 ```bash
 cast calldata \
-  "registerVersion(string,(address,address,address,address,address,address))" \
+  "registerVersion(string,(address,address,address,address,address,address,address))" \
   "1.0.0" \
-  "(0x1111111111111111111111111111111111111111,0x2222222222222222222222222222222222222222,0x3333333333333333333333333333333333333333,0x4444444444444444444444444444444444444444,0x5555555555555555555555555555555555555555,0x6666666666666666666666666666666666666666)"
+  "(0x0000000000000000000000000000000000000bee,0x1111111111111111111111111111111111111111,0x2222222222222222222222222222222222222222,0x3333333333333333333333333333333333333333,0x4444444444444444444444444444444444444444,0x5555555555555555555555555555555555555555,0x6666666666666666666666666666666666666666)"
 ```
 
 Then use **New Transaction > Send custom data** in Safe with the encoded hex as the data field.
@@ -165,7 +168,7 @@ Anyone can read registered versions (no multisig needed):
 
 ```bash
 cast call <REGISTRY_ADDRESS> \
-  "get(string)((address,address,address,address,address,address))" \
+  "get(string)((address,address,address,address,address,address,address))" \
   "1.0.0" \
   --rpc-url $SEPOLIA_RPC_URL
 ```
@@ -206,5 +209,5 @@ hardhat.config.ts                  Hardhat configuration
 
 - `admin` is **immutable** -- it cannot be changed after deployment. Make sure the Safe address is correct before deploying.
 - Version entries are **append-only** -- once registered, a version cannot be overwritten or deleted.
-- All 6 addresses in a bundle must be non-zero.
+- All 7 addresses in a bundle must be non-zero.
 - The contract has no `selfdestruct`, no proxy, no upgrade path. What you deploy is what stays.

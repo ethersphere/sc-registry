@@ -9,6 +9,7 @@ const ADMIN = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 const NON_ADMIN = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 
 const STUB_ADDRESSES = {
+  bzzToken: "0x0000000000000000000000000000000000000bee" as `0x${string}`,
   postageStamp: "0x1111111111111111111111111111111111111111" as `0x${string}`,
   redistribution: "0x2222222222222222222222222222222222222222" as `0x${string}`,
   staking: "0x3333333333333333333333333333333333333333" as `0x${string}`,
@@ -47,6 +48,7 @@ describe("BeeContractsRegistry", function () {
       await registry.write.registerVersion(["1.0.0", b], { account: ADMIN });
       const stored = await registry.read.get(["1.0.0"]);
 
+      assert.strictEqual(getAddress(stored.bzzToken), getAddress(b.bzzToken));
       assert.strictEqual(getAddress(stored.postageStamp), getAddress(b.postageStamp));
       assert.strictEqual(getAddress(stored.redistribution), getAddress(b.redistribution));
       assert.strictEqual(getAddress(stored.staking), getAddress(b.staking));
@@ -88,6 +90,7 @@ describe("BeeContractsRegistry", function () {
       const { registry } = await networkHelpers.loadFixture(deployFixture);
 
       const fields = [
+        "bzzToken",
         "postageStamp",
         "redistribution",
         "staking",
@@ -114,6 +117,7 @@ describe("BeeContractsRegistry", function () {
       const { registry } = await networkHelpers.loadFixture(deployFixture);
       const result = await registry.read.get(["9.9.9"]);
 
+      assert.strictEqual(result.bzzToken, zeroAddress);
       assert.strictEqual(result.postageStamp, zeroAddress);
       assert.strictEqual(result.redistribution, zeroAddress);
       assert.strictEqual(result.staking, zeroAddress);
@@ -127,6 +131,7 @@ describe("BeeContractsRegistry", function () {
 
       const b1 = bundle();
       const b2 = bundle({
+        bzzToken: "0x7070707070707070707070707070707070707070",
         postageStamp: "0x7777777777777777777777777777777777777777",
         redistribution: "0x8888888888888888888888888888888888888888",
         staking: "0x9999999999999999999999999999999999999999",

@@ -13,6 +13,7 @@ contract BeeContractsRegistry {
     }
 
     struct Bundle {
+        address bzzToken;
         address postageStamp;
         address redistribution;
         address staking;
@@ -27,6 +28,7 @@ contract BeeContractsRegistry {
     event VersionRegistered(
         bytes32 indexed versionKey,
         string versionString,
+        address bzzToken,
         address postageStamp,
         address redistribution,
         address staking,
@@ -46,11 +48,12 @@ contract BeeContractsRegistry {
     ) external onlyAdmin {
         bytes32 key = keccak256(bytes(version));
 
-        if (bundles[key].postageStamp != address(0)) {
+        if (bundles[key].bzzToken != address(0)) {
             revert VersionAlreadyRegistered();
         }
 
         if (
+            b.bzzToken == address(0) ||
             b.postageStamp == address(0) ||
             b.redistribution == address(0) ||
             b.staking == address(0) ||
@@ -64,6 +67,7 @@ contract BeeContractsRegistry {
         emit VersionRegistered(
             key,
             version,
+            b.bzzToken,
             b.postageStamp,
             b.redistribution,
             b.staking,
