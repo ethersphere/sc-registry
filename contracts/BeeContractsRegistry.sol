@@ -16,7 +16,9 @@ contract BeeContractsRegistry {
         address postageStamp;
         address redistribution;
         address staking;
-        address priceOracle;
+        address redistributionPriceOracle;
+        address simpleSwapFactory;
+        address simpleSwapOracle;
     }
 
     // versionKey (keccak256(versionString)) => Bundle
@@ -28,7 +30,9 @@ contract BeeContractsRegistry {
         address postageStamp,
         address redistribution,
         address staking,
-        address priceOracle
+        address redistributionPriceOracle,
+        address simpleSwapFactory,
+        address simpleSwapOracle
     );
 
     modifier onlyAdmin() {
@@ -50,7 +54,9 @@ contract BeeContractsRegistry {
             b.postageStamp == address(0) ||
             b.redistribution == address(0) ||
             b.staking == address(0) ||
-            b.priceOracle == address(0)
+            b.redistributionPriceOracle == address(0) ||
+            b.simpleSwapFactory == address(0) ||
+            b.simpleSwapOracle == address(0)
         ) revert ZeroAddress();
 
         bundles[key] = b;
@@ -61,7 +67,9 @@ contract BeeContractsRegistry {
             b.postageStamp,
             b.redistribution,
             b.staking,
-            b.priceOracle
+            b.redistributionPriceOracle,
+            b.simpleSwapFactory,
+            b.simpleSwapOracle
         );
     }
 

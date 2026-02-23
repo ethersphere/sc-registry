@@ -12,7 +12,9 @@ const STUB_ADDRESSES = {
   postageStamp: "0x1111111111111111111111111111111111111111" as `0x${string}`,
   redistribution: "0x2222222222222222222222222222222222222222" as `0x${string}`,
   staking: "0x3333333333333333333333333333333333333333" as `0x${string}`,
-  priceOracle: "0x4444444444444444444444444444444444444444" as `0x${string}`,
+  redistributionPriceOracle: "0x4444444444444444444444444444444444444444" as `0x${string}`,
+  simpleSwapFactory: "0x5555555555555555555555555555555555555555" as `0x${string}`,
+  simpleSwapOracle: "0x6666666666666666666666666666666666666666" as `0x${string}`,
 };
 
 function bundle(overrides: Partial<typeof STUB_ADDRESSES> = {}) {
@@ -48,7 +50,9 @@ describe("BeeContractsRegistry", function () {
       assert.strictEqual(getAddress(stored.postageStamp), getAddress(b.postageStamp));
       assert.strictEqual(getAddress(stored.redistribution), getAddress(b.redistribution));
       assert.strictEqual(getAddress(stored.staking), getAddress(b.staking));
-      assert.strictEqual(getAddress(stored.priceOracle), getAddress(b.priceOracle));
+      assert.strictEqual(getAddress(stored.redistributionPriceOracle), getAddress(b.redistributionPriceOracle));
+      assert.strictEqual(getAddress(stored.simpleSwapFactory), getAddress(b.simpleSwapFactory));
+      assert.strictEqual(getAddress(stored.simpleSwapOracle), getAddress(b.simpleSwapOracle));
     });
 
     it("reverts with NotAuthorized when called by non-admin", async function () {
@@ -83,7 +87,16 @@ describe("BeeContractsRegistry", function () {
     it("reverts with ZeroAddress when any address is zero", async function () {
       const { registry } = await networkHelpers.loadFixture(deployFixture);
 
-      for (const field of ["postageStamp", "redistribution", "staking", "priceOracle"] as const) {
+      const fields = [
+        "postageStamp",
+        "redistribution",
+        "staking",
+        "redistributionPriceOracle",
+        "simpleSwapFactory",
+        "simpleSwapOracle",
+      ] as const;
+
+      for (const field of fields) {
         await viem.assertions.revertWithCustomError(
           registry.write.registerVersion(
             [`zero-${field}`, bundle({ [field]: zeroAddress })],
@@ -104,7 +117,9 @@ describe("BeeContractsRegistry", function () {
       assert.strictEqual(result.postageStamp, zeroAddress);
       assert.strictEqual(result.redistribution, zeroAddress);
       assert.strictEqual(result.staking, zeroAddress);
-      assert.strictEqual(result.priceOracle, zeroAddress);
+      assert.strictEqual(result.redistributionPriceOracle, zeroAddress);
+      assert.strictEqual(result.simpleSwapFactory, zeroAddress);
+      assert.strictEqual(result.simpleSwapOracle, zeroAddress);
     });
 
     it("returns correct bundle for multiple versions", async function () {
@@ -112,10 +127,12 @@ describe("BeeContractsRegistry", function () {
 
       const b1 = bundle();
       const b2 = bundle({
-        postageStamp: "0x5555555555555555555555555555555555555555",
-        redistribution: "0x6666666666666666666666666666666666666666",
-        staking: "0x7777777777777777777777777777777777777777",
-        priceOracle: "0x8888888888888888888888888888888888888888",
+        postageStamp: "0x7777777777777777777777777777777777777777",
+        redistribution: "0x8888888888888888888888888888888888888888",
+        staking: "0x9999999999999999999999999999999999999999",
+        redistributionPriceOracle: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        simpleSwapFactory: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        simpleSwapOracle: "0xcccccccccccccccccccccccccccccccccccccccc",
       });
 
       await registry.write.registerVersion(["1.0.0", b1], { account: ADMIN });
@@ -125,8 +142,9 @@ describe("BeeContractsRegistry", function () {
       const r2 = await registry.read.get(["2.0.0"]);
 
       assert.strictEqual(getAddress(r1.postageStamp), getAddress(b1.postageStamp));
+      assert.strictEqual(getAddress(r1.simpleSwapFactory), getAddress(b1.simpleSwapFactory));
       assert.strictEqual(getAddress(r2.postageStamp), getAddress(b2.postageStamp));
-      assert.strictEqual(getAddress(r2.priceOracle), getAddress(b2.priceOracle));
+      assert.strictEqual(getAddress(r2.simpleSwapOracle), getAddress(b2.simpleSwapOracle));
     });
   });
 });
