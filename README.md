@@ -1,15 +1,15 @@
-# SC-Registry
+# sc-registry
 
-On-chain registry of smart contracts used by Ethereum Swarm (Bee). Each version maps to a bundle of 6 contract addresses. The registry is admin-gated -- only a single address (intended to be a Gnosis Safe multisig) can register new versions. Once set, the admin cannot be changed (it is `immutable`).
+On-chain registry of smart contracts used by Ethereum Swarm (Bee). Each version maps to a bundle of 7 contract addresses. The registry is admin-gated -- only a single address (a Gnosis Safe multisig) can register new versions. Once set, the admin cannot be changed (it is `immutable`).
 
 ## Multisig addresses
 
 | Network | Gnosis Safe (admin) |
 |---------|---------------------|
-| **Mainnet** | `0xD5C070FEb5EA883063c183eDFF10BA6836cf9816` |
+| **Gnosis Mainnet** | `0xD5C070FEb5EA883063c183eDFF10BA6836cf9816` |
 | **Sepolia (testnet)** | `0xb1C7F17Ed88189Abf269Bf68A3B2Ed83C5276aAe` |
 
-These are pre-configured in `ignition/parameters/mainnet.json` and `ignition/parameters/sepolia.json` -- the deploy scripts use them automatically.
+These are pre-configured in `ignition/parameters/mainnet.json` and `ignition/parameters/sepolia.json`.
 
 ## Bundle fields
 
@@ -24,6 +24,8 @@ Each registered version stores:
 | `redistributionPriceOracle` | Redistribution price oracle |
 | `simpleSwapFactory` | SimpleSwap factory |
 | `simpleSwapOracle` | SimpleSwap oracle |
+
+See [ADDRESSES.md](ADDRESSES.md) for the actual addresses per network.
 
 ## Requirements
 
@@ -47,78 +49,43 @@ cp .env.example .env
 | `npm run test:coverage` | Run tests with coverage |
 | `npm run clean` | Clean artifacts and cache |
 | `npm run deploy` | Deploy (simulated, no verify) |
-| `npm run deploy:sepolia` | Deploy to Sepolia + verify (admin = testnet Safe) |
-| `npm run deploy:mainnet` | Deploy to Mainnet + verify (admin = mainnet Safe) |
-| `npm run deploy:localhost` | Deploy to local node |
+| `npm run deploy:sepolia` | Deploy to Sepolia + verify |
+| `npm run deploy:mainnet` | Deploy to Mainnet + verify |
+| `npm run register:sepolia` | Register testnet addresses (needs `REGISTRY_ADDRESS`) |
+| `npm run register:mainnet` | Register mainnet addresses (needs `REGISTRY_ADDRESS`) |
+| `npm run query:sepolia` | Query registry + fetch Etherscan info |
+| `npm run query:mainnet` | Query registry + fetch Etherscan info |
 
 ## Deployment
 
-Just run the deploy command for the target network. The multisig address is loaded automatically from the parameter files:
-
 ```bash
-# Testnet
+# Deploy to Sepolia (admin = testnet Safe, auto from parameter file)
 npm run deploy:sepolia
 
-# Mainnet
+# Deploy to Mainnet (admin = mainnet Safe)
 npm run deploy:mainnet
 ```
 
-The parameter files live in `ignition/parameters/`:
+After deploying, note the printed contract address.
 
-- `sepolia.json` -- admin = `0xb1C7F17Ed88189Abf269Bf68A3B2Ed83C5276aAe`
-- `mainnet.json` -- admin = `0xD5C070FEb5EA883063c183eDFF10BA6836cf9816`
+## Registering a version
 
-### Local / custom deploy
+### Via script (testnet -- deployer key = admin)
 
-For local testing or a custom admin address:
+On Sepolia the deployer private key matches the Safe address, so you can register directly:
 
 ```bash
-npx hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts \
-  --parameters '{"BeeContractsRegistryModule": {"admin": "0xYourAddress"}}'
+REGISTRY_ADDRESS=0x<deployed_address> npm run register:sepolia
 ```
 
-## Registering a version via Gnosis Safe
+The script has the Sepolia addresses hardcoded and will register version `"1.0.0"`. Override with `VERSION=2.0.0`.
 
-After deployment, only the admin (your Gnosis Safe) can call `registerVersion`. Since the admin is a multisig, all version registrations go through the Safe transaction flow.
+### Via Gnosis Safe (mainnet -- multisig)
 
-### Step-by-step: Gnosis Safe UI
-
-1. **Open your Safe** at [app.safe.global](https://app.safe.global) and connect your signer wallet.
-
+1. Open your Safe at [app.safe.global](https://app.safe.global).
 2. Go to **New Transaction > Transaction Builder**.
-
-3. Fill in the fields:
-
-   | Field | Value |
-   |-------|-------|
-   | **To address** | `0x<deployed BeeContractsRegistry address>` |
-   | **Value** | `0` |
-   | **ABI** | Paste the contract ABI (see below) or enter manually |
-
-4. Select function **`registerVersion`**.
-
-5. Fill in the parameters:
-
-   | Parameter | Example value |
-   |-----------|---------------|
-   | `version` | `1.0.0` |
-   | `b.bzzToken` | `0x6aab14fe9cccd64a502d23842d916eb5321c26e7` |
-   | `b.postageStamp` | `0x621e455C4a139f5C4e4A8122Ce55Dc21630769E4` |
-   | `b.redistribution` | `0xc2d5a532cf69AA9A1378737D8cCDEF884B6F7d00` |
-   | `b.staking` | `0xfC28330f1ecE0ef2371B724E0D19c1EE60B728bD` |
-   | `b.redistributionPriceOracle` | `0x0634iX9C1b1DC5E10d3Fe88a2b92E5200a40000F` |
-   | `b.simpleSwapFactory` | `0xABC123...` |
-   | `b.simpleSwapOracle` | `0xDEF456...` |
-
-   > All 6 addresses must be non-zero. The version string must not already be registered.
-
-6. Click **Add transaction**, then **Create Batch**.
-
-7. **Review and submit**. Other signers confirm. Once the threshold is met, execute.
-
-### Using the ABI directly
-
-If the Safe UI asks for the ABI, use this minimal snippet for Transaction Builder:
+3. Set **To address** = deployed BeeContractsRegistry address, **Value** = `0`.
+4. Paste this ABI:
 
 ```json
 [
@@ -147,24 +114,35 @@ If the Safe UI asks for the ABI, use this minimal snippet for Transaction Builde
 ]
 ```
 
-Paste this into the **"Enter ABI"** field in Transaction Builder. The UI will then show the function selector and parameter inputs.
+5. Select **`registerVersion`**, fill in `version` = `"1.0.0"` and all 7 addresses from [ADDRESSES.md](ADDRESSES.md).
+6. **Create Batch > Review > Submit**. Other signers confirm and execute.
 
-### Alternative: raw calldata
-
-If you prefer to paste raw hex calldata (e.g. via the Safe API or CLI), you can encode it with cast:
+### Alternative: raw calldata via cast
 
 ```bash
 cast calldata \
   "registerVersion(string,(address,address,address,address,address,address,address))" \
   "1.0.0" \
-  "(0x0000000000000000000000000000000000000bee,0x1111111111111111111111111111111111111111,0x2222222222222222222222222222222222222222,0x3333333333333333333333333333333333333333,0x4444444444444444444444444444444444444444,0x5555555555555555555555555555555555555555,0x6666666666666666666666666666666666666666)"
+  "(0xdBF3Ea6F5beE45c02255B2c26a16F300502F68da,0x45a1502382541Cd610CC9068e88727426b696293,0x5069cdfB3D9E56d23B1cAeE83CE6109A7E4fd62d,0xda2a16EE889E7F04980A8d597b48c8D51B9518F4,0x47EeF336e7fE5bED98499A4696bce8f28c1B0a8b,0xc2d5a532cf69aa9a1378737d8ccdef884b6e7420,0x0FDc5429C50e2a39066D8A94F3e2D2476fcc3b85)"
 ```
 
-Then use **New Transaction > Send custom data** in Safe with the encoded hex as the data field.
+Use this hex as the data field in Safe > **Send custom data**.
 
-### Reading a registered version
+## Querying the registry
 
-Anyone can read registered versions (no multisig needed):
+### Query script
+
+After deploying and registering, test the full flow:
+
+```bash
+REGISTRY_ADDRESS=0x<deployed_address> VERSION=1.0.0 npm run query:sepolia
+```
+
+This will:
+1. Read the bundle from the registry on-chain
+2. For each contract address, fetch from Etherscan: contract name, ABI, bytecode, deploy block
+
+### Reading on-chain (cast)
 
 ```bash
 cast call <REGISTRY_ADDRESS> \
@@ -173,7 +151,153 @@ cast call <REGISTRY_ADDRESS> \
   --rpc-url $SEPOLIA_RPC_URL
 ```
 
-Or in Etherscan: go to **Contract > Read Contract > get** and enter the version string.
+### Reading on Etherscan
+
+Go to the registry contract on Etherscan > **Contract > Read Contract > `get`** > enter version string.
+
+---
+
+## Bee node integration (Go)
+
+This is how a Bee node (or any client) can use the registry to discover contract addresses and fetch their ABI/bytecode/deploy block at runtime.
+
+### Step 1: Read the registry
+
+The registry's `get(string)` function returns all 7 addresses for a given version. Call it via JSON-RPC `eth_call`:
+
+```bash
+# Encode the call: get("1.0.0")
+# Function selector: 0x693ec85e (keccak256 of "get(string)")
+# The string argument is ABI-encoded
+
+curl -s -X POST $SEPOLIA_RPC_URL \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "eth_call",
+    "params": [{
+      "to": "<REGISTRY_ADDRESS>",
+      "data": "0x693ec85e00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000005312e302e30000000000000000000000000000000000000000000000000000000"
+    }, "latest"],
+    "id": 1
+  }'
+```
+
+The response `result` is an ABI-encoded tuple of 7 addresses. Decode it in Go with `abi.Arguments.Unpack()`.
+
+In Go, you'd use `abigen` or `go-ethereum`'s ABI package:
+
+```go
+registryABI, _ := abi.JSON(strings.NewReader(`[{"inputs":[{"name":"version","type":"string"}],"name":"get","outputs":[{"name":"","type":"tuple","components":[{"name":"bzzToken","type":"address"},{"name":"postageStamp","type":"address"},{"name":"redistribution","type":"address"},{"name":"staking","type":"address"},{"name":"redistributionPriceOracle","type":"address"},{"name":"simpleSwapFactory","type":"address"},{"name":"simpleSwapOracle","type":"address"}]}],"stateMutability":"view","type":"function"}]`))
+
+input, _ := registryABI.Pack("get", "1.0.0")
+result, _ := client.CallContract(ctx, ethereum.CallMsg{
+    To:   &registryAddress,
+    Data: input,
+}, nil)
+
+var bundle struct {
+    BzzToken                  common.Address
+    PostageStamp              common.Address
+    Redistribution            common.Address
+    Staking                   common.Address
+    RedistributionPriceOracle common.Address
+    SimpleSwapFactory         common.Address
+    SimpleSwapOracle          common.Address
+}
+registryABI.UnpackIntoInterface(&bundle, "get", result)
+```
+
+### Step 2: Fetch ABI, bytecodes, and deploy block from Etherscan
+
+For each address from the bundle, there are 4 things to fetch. Note that there are **two types of bytecode**:
+
+| | Runtime bytecode | Creation bytecode |
+|---|---|---|
+| **What** | The code stored on-chain at the contract address | The full deploy transaction input data |
+| **Contains** | Only the operational code (function dispatch, logic) | Constructor logic + constructor args + runtime code |
+| **When used** | Every time someone calls the contract | Only once, during deployment |
+| **How to get** | `eth_getCode` on the address | `input` field of the deploy transaction |
+| **Use case** | Verify on-chain code matches expected; interact with contract | Redeploy the same contract; reproduce exact deployment |
+
+#### 1. Get ABI + contract name (verified source)
+
+```bash
+curl -s "https://api-sepolia.etherscan.io/api\
+?module=contract\
+&action=getsourcecode\
+&address=<CONTRACT_ADDRESS>\
+&apikey=<ETHERSCAN_API_KEY>"
+```
+
+Response fields: `.result[0].ContractName`, `.result[0].ABI`
+
+#### 2. Get runtime bytecode (on-chain code)
+
+This is the operational bytecode currently stored at the address. Use this to verify the deployed code matches what you expect.
+
+```bash
+curl -s "https://api-sepolia.etherscan.io/api\
+?module=proxy\
+&action=eth_getCode\
+&address=<CONTRACT_ADDRESS>\
+&tag=latest\
+&apikey=<ETHERSCAN_API_KEY>"
+```
+
+Response field: `.result` (hex-encoded runtime bytecode)
+
+#### 3. Get deploy block + deploy tx hash (first tx to the address)
+
+```bash
+curl -s "https://api-sepolia.etherscan.io/api\
+?module=account\
+&action=txlist\
+&address=<CONTRACT_ADDRESS>\
+&startblock=0\
+&endblock=99999999\
+&page=1\
+&offset=1\
+&sort=asc\
+&apikey=<ETHERSCAN_API_KEY>"
+```
+
+Response fields: `.result[0].blockNumber`, `.result[0].hash`
+
+#### 4. Get creation bytecode (from the deploy transaction)
+
+Using the deploy tx hash from step 3, fetch the full transaction to get its `input` field. This is the creation bytecode: constructor code + constructor arguments appended at the end. You need this if you want to redeploy the same contract.
+
+```bash
+curl -s "https://api-sepolia.etherscan.io/api\
+?module=proxy\
+&action=eth_getTransactionByHash\
+&txhash=<DEPLOY_TX_HASH>\
+&apikey=<ETHERSCAN_API_KEY>"
+```
+
+Response field: `.result.input` (hex-encoded creation bytecode)
+
+### Etherscan API URLs
+
+| Network | API base URL |
+|---------|-------------|
+| Ethereum Mainnet | `https://api.etherscan.io/api` |
+| Sepolia | `https://api-sepolia.etherscan.io/api` |
+| Gnosis/xDai | `https://api.gnosisscan.io/api` |
+
+### Complete flow for a Bee node
+
+1. On startup, the node knows its own version (e.g. `"1.0.0"`) and the registry address (config/hardcoded).
+2. Call `registry.get("1.0.0")` via `eth_call` -- returns 7 addresses.
+3. If all zero, the version is not registered -- fail or fall back.
+4. For each non-zero address, fetch from Etherscan:
+   - **ABI** -- needed to encode/decode function calls and events.
+   - **Runtime bytecode** -- compare against expected hash to verify the on-chain contract is authentic.
+   - **Deploy block** -- set as `fromBlock` when scanning for past events, avoiding scanning from genesis.
+   - **Creation bytecode** -- only needed if the node wants to redeploy or fully reproduce the deployment.
+
+---
 
 ## Environment variables
 
@@ -181,33 +305,37 @@ See `.env.example`. Copy to `.env` and set:
 
 | Variable | Required for | Description |
 |----------|-------------|-------------|
-| `SEPOLIA_RPC_URL` | Sepolia deploy | RPC endpoint (Alchemy, Infura, etc.) |
-| `MAINNET_RPC_URL` | Mainnet deploy | RPC endpoint |
-| `PRIVATE_KEY` | Any live deploy | Deployer wallet private key |
-| `ETHERSCAN_API_KEY` | Verification | Etherscan API key from etherscan.io |
+| `SEPOLIA_RPC_URL` | Sepolia | RPC endpoint |
+| `MAINNET_RPC_URL` | Mainnet | RPC endpoint |
+| `PRIVATE_KEY` | Deploy + register (testnet) | Deployer wallet private key |
+| `ETHERSCAN_API_KEY` | Verification + query script | Etherscan API key |
 
-> **Note:** `PRIVATE_KEY` is only used for the initial deployment. After that, all admin operations go through the Gnosis Safe -- no private keys needed in this repo.
+> `PRIVATE_KEY` is only used for the initial deployment (and testnet registration). On mainnet, all admin operations go through Gnosis Safe.
 
 ## Project layout
 
 ```
 contracts/
-  BeeContractsRegistry.sol        Registry contract (admin = immutable, set at deploy)
+  BeeContractsRegistry.sol        Registry contract
 ignition/
   modules/
     BeeContractsRegistry.ts       Ignition deployment module
   parameters/
     mainnet.json                  Admin = mainnet Gnosis Safe
     sepolia.json                  Admin = testnet Gnosis Safe
+scripts/
+  query-registry.ts               Query registry + Etherscan info
+  register-version.ts             Register addresses (testnet direct / mainnet via Safe)
 test/
   BeeContractsRegistry.ts         Tests (node:test + viem assertions)
+ADDRESSES.md                       Contract addresses per network
 hardhat.config.ts                  Hardhat configuration
 .env.example                       Environment variable template
 ```
 
 ## Security notes
 
-- `admin` is **immutable** -- it cannot be changed after deployment. Make sure the Safe address is correct before deploying.
+- `admin` is **immutable** -- cannot be changed after deployment. Verify the Safe address before deploying.
 - Version entries are **append-only** -- once registered, a version cannot be overwritten or deleted.
 - All 7 addresses in a bundle must be non-zero.
 - The contract has no `selfdestruct`, no proxy, no upgrade path. What you deploy is what stays.

@@ -11,7 +11,12 @@
     "deploy": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts",
     "deploy:sepolia": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network sepolia --verify --parameters ignition/parameters/sepolia.json",
     "deploy:mainnet": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network mainnet --verify --parameters ignition/parameters/mainnet.json",
-    "deploy:localhost": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network localhost"
+    "deploy:localhost": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network localhost",
+    "query": "hardhat run scripts/query-registry.ts",
+    "query:sepolia": "hardhat run scripts/query-registry.ts --network sepolia",
+    "query:mainnet": "hardhat run scripts/query-registry.ts --network mainnet",
+    "register:sepolia": "hardhat run scripts/register-version.ts --network sepolia",
+    "register:mainnet": "hardhat run scripts/register-version.ts --network mainnet"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.0",
