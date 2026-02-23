@@ -227,7 +227,7 @@ async function main() {
     contracts.set(field, data);
   }
 
-  const goSource = buildGoFile(label, "swap", contracts);
+  const goSource = buildGoFile(label, "abi", contracts);
 
   const outDir = resolve(process.cwd(), "abi");
   mkdirSync(outDir, { recursive: true });
