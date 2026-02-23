@@ -1,6 +1,6 @@
 # sc-registry
 
-Smart contract registry – Hardhat 3 project for developing, deploying, and verifying Solidity contracts.
+On-chain registry of smart contracts used by Ethereum Swarm (Bee). Each version maps to a bundle of contract addresses (PostageStamp, Redistribution, Staking, PriceOracle).
 
 ## Requirements
 
@@ -17,37 +17,36 @@ cp .env.example .env
 
 ## Commands
 
-### Compile & test
-
 | Command | Description |
 |--------|-------------|
 | `npm run compile` | Compile contracts |
 | `npm test` | Run tests |
 | `npm run test:coverage` | Run tests with coverage |
 | `npm run clean` | Clean artifacts and cache |
-
-### Deploy via Ignition (with auto-verify on live networks)
-
-| Command | Description |
-|--------|-------------|
 | `npm run deploy` | Deploy (simulated, no verify) |
 | `npm run deploy:sepolia` | Deploy to Sepolia + verify on Etherscan |
 | `npm run deploy:mainnet` | Deploy to Mainnet + verify on Etherscan |
 | `npm run deploy:localhost` | Deploy to local node |
 
-### Deploy via script (with auto-verify + explorer link)
+### Ignition parameters
 
-| Command | Description |
-|--------|-------------|
-| `npm run deploy:script` | Deploy (simulated, no verify) |
-| `npm run deploy:script:sepolia` | Deploy to Sepolia + verify + explorer link |
-| `npm run deploy:script:mainnet` | Deploy to Mainnet + verify + explorer link |
+The deploy requires an `admin` address (constructor arg). Pass it via Ignition parameters:
 
-The script deploy (`scripts/deploy.ts`) will:
-1. Deploy the contract
-2. Wait for 5 block confirmations on live networks
-3. Auto-verify on Etherscan
-4. Print a **clickable explorer link** to the deployed contract
+```bash
+npx hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts \
+  --network sepolia --verify \
+  --parameters '{"BeeContractsRegistryModule": {"admin": "0xYourAdminAddress"}}'
+```
+
+Or create `ignition/parameters.json`:
+
+```json
+{
+  "BeeContractsRegistryModule": {
+    "admin": "0xYourAdminAddress"
+  }
+}
+```
 
 ### Local node
 
@@ -69,10 +68,12 @@ See `.env.example`. Copy to `.env` and set:
 ## Project layout
 
 ```
-contracts/             Solidity source files
-ignition/modules/      Hardhat Ignition deployment modules
-scripts/               Custom deploy/automation scripts
-test/                  TypeScript and Solidity tests
-hardhat.config.ts      Main Hardhat configuration
-.env.example           Environment variable template
+contracts/
+  BeeContractsRegistry.sol   Registry contract
+ignition/modules/
+  BeeContractsRegistry.ts    Ignition deployment module
+test/
+  BeeContractsRegistry.ts    Tests (node:test + viem)
+hardhat.config.ts             Hardhat configuration
+.env.example                  Environment variable template
 ```

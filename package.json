@@ -8,10 +8,10 @@
     "test": "hardhat test",
     "test:coverage": "hardhat test --coverage",
     "clean": "hardhat clean",
-    "deploy": "hardhat ignition deploy ignition/modules/Counter.ts",
-    "deploy:sepolia": "hardhat ignition deploy ignition/modules/Counter.ts --network sepolia --verify",
-    "deploy:mainnet": "hardhat ignition deploy ignition/modules/Counter.ts --network mainnet --verify",
-    "deploy:localhost": "hardhat ignition deploy ignition/modules/Counter.ts --network localhost"
+    "deploy": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts",
+    "deploy:sepolia": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network sepolia --verify",
+    "deploy:mainnet": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network mainnet --verify",
+    "deploy:localhost": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network localhost"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.0",
