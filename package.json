@@ -9,8 +9,8 @@
     "test:coverage": "hardhat test --coverage",
     "clean": "hardhat clean",
     "deploy": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts",
-    "deploy:sepolia": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network sepolia --verify",
-    "deploy:mainnet": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network mainnet --verify",
+    "deploy:sepolia": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network sepolia --verify --parameters ignition/parameters/sepolia.json",
+    "deploy:mainnet": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network mainnet --verify --parameters ignition/parameters/mainnet.json",
     "deploy:localhost": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network localhost"
   },
   "devDependencies": {
