@@ -7,7 +7,7 @@ On-chain registry of smart contracts used by Ethereum Swarm (Bee). Each version 
 | Network | Gnosis Safe (admin) |
 |---------|---------------------|
 | **Gnosis Mainnet** | `0xD5C070FEb5EA883063c183eDFF10BA6836cf9816` |
-| **Sepolia (testnet)** | `0xb1C7F17Ed88189Abf269Bf68A3B2Ed83C5276aAe` |
+| **Sepolia (testnet)** | `0x0E064042cf69FCFfbC49394c302C69ea94f5300a` |
 
 These are pre-configured in `ignition/parameters/mainnet.json` and `ignition/parameters/sepolia.json`.
 
@@ -72,7 +72,7 @@ After deploying, note the printed contract address.
 
 ### Via script (testnet -- deployer key = admin)
 
-On Sepolia the deployer private key matches the Safe address, so you can register directly:
+On Sepolia the admin is a Gnosis Safe, so registration goes through the Safe UI (same as mainnet). For quick testing, you can also use the script if the deployer key has Safe signer access:
 
 ```bash
 REGISTRY_ADDRESS=0x<deployed_address> npm run register:sepolia

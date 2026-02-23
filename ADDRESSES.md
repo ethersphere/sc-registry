@@ -14,7 +14,7 @@ Addresses to register in the BeeContractsRegistry for each network.
 | `simpleSwapFactory` | `0x0fF044F6bB4F684a5A149B46D7eC03ea659F98A1` |
 | `simpleSwapOracle` | `0xe821533d30A4250e50812Aa060EEb2E8Ef3D98f6` |
 
-Admin (Gnosis Safe): `0xb1C7F17Ed88189Abf269Bf68A3B2Ed83C5276aAe`
+Admin (Gnosis Safe): `0x0E064042cf69FCFfbC49394c302C69ea94f5300a`
 
 ## Gnosis Mainnet (chain 100)
 
