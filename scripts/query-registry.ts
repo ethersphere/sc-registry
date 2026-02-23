@@ -3,23 +3,22 @@
  * and deployment block from Etherscan for each contract in the bundle.
  *
  * Usage:
- *   npx hardhat run scripts/query-registry.ts --network sepolia
- *
- * Env vars required:
- *   ETHERSCAN_API_KEY  - Etherscan API key
- *   REGISTRY_ADDRESS   - deployed registry address
- *
- * Override defaults with env:
- *   REGISTRY_ADDRESS=0x... VERSION=2.0.0 npx hardhat run scripts/query-registry.ts --network sepolia
+ *   REGISTRY_ADDRESS=0x... VERSION=0.0.1 npm run query:sepolia
+ *   REGISTRY_ADDRESS=0x... VERSION=1.0.0 npm run query:mainnet
  */
 import { network } from "hardhat";
 
-const REGISTRY_ADDRESS =
-  (process.env.REGISTRY_ADDRESS as `0x${string}`) ??
-  "0x0000000000000000000000000000000000000000";
+if (!process.env.REGISTRY_ADDRESS) {
+  console.error("Error: REGISTRY_ADDRESS env var is required");
+  process.exit(1);
+}
+if (!process.env.VERSION) {
+  console.error("Error: VERSION env var is required");
+  process.exit(1);
+}
 
-const VERSION = process.env.VERSION ?? "1.0.0";
-
+const REGISTRY_ADDRESS = process.env.REGISTRY_ADDRESS as `0x${string}`;
+const VERSION = process.env.VERSION;
 const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY ?? "";
 
 const ETHERSCAN_API_URLS: Record<string, string> = {

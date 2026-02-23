@@ -51,10 +51,10 @@ cp .env.example .env
 | `npm run deploy` | Deploy (simulated, no verify) |
 | `npm run deploy:sepolia` | Deploy to Sepolia + verify |
 | `npm run deploy:mainnet` | Deploy to Mainnet + verify |
-| `npm run query:sepolia` | Query registry + fetch Etherscan info |
-| `npm run query:mainnet` | Query registry + fetch Etherscan info |
-| `npm run generate:sepolia` | Generate `abi/testnet.go` from on-chain data |
-| `npm run generate:mainnet` | Generate `abi/mainnet.go` from on-chain data |
+| `REGISTRY_ADDRESS=0x... VERSION=0.0.1 npm run query:sepolia` | Query registry + fetch Etherscan info |
+| `REGISTRY_ADDRESS=0x... VERSION=1.0.0 npm run query:mainnet` | Query registry + fetch Etherscan info |
+| `REGISTRY_ADDRESS=0x... VERSION=0.0.1 npm run generate:sepolia` | Generate `abi/testnet.go` from on-chain data |
+| `REGISTRY_ADDRESS=0x... VERSION=1.0.0 npm run generate:mainnet` | Generate `abi/mainnet.go` from on-chain data |
 
 ## Deployment
 
