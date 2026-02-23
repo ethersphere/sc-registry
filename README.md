@@ -1,4 +1,4 @@
-# sc-registry
+# SC-Registry
 
 On-chain registry of smart contracts used by Ethereum Swarm (Bee). Each version maps to a bundle of 6 contract addresses. The registry is admin-gated -- only a single address (intended to be a Gnosis Safe multisig) can register new versions. Once set, the admin cannot be changed (it is `immutable`).
 
