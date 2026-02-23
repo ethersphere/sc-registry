@@ -14,7 +14,9 @@
     "deploy:localhost": "hardhat ignition deploy ignition/modules/BeeContractsRegistry.ts --network localhost",
     "query": "hardhat run scripts/query-registry.ts",
     "query:sepolia": "hardhat run scripts/query-registry.ts --network sepolia",
-    "query:mainnet": "hardhat run scripts/query-registry.ts --network mainnet"
+    "query:mainnet": "hardhat run scripts/query-registry.ts --network mainnet",
+    "generate:sepolia": "hardhat run scripts/generate-go-bindings.ts --network sepolia",
+    "generate:mainnet": "hardhat run scripts/generate-go-bindings.ts --network mainnet"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.0",

@@ -53,6 +53,8 @@ cp .env.example .env
 | `npm run deploy:mainnet` | Deploy to Mainnet + verify |
 | `npm run query:sepolia` | Query registry + fetch Etherscan info |
 | `npm run query:mainnet` | Query registry + fetch Etherscan info |
+| `npm run generate:sepolia` | Generate `abi/testnet.go` from on-chain data |
+| `npm run generate:mainnet` | Generate `abi/mainnet.go` from on-chain data |
 
 ## Deployment
 
@@ -123,6 +125,17 @@ This will:
 
 Go to the registry contract on Etherscan > **Contract > Read Contract > `get`** > enter version string.
 
+## Generating Go bindings
+
+Fetch ABIs, runtime bytecodes, and deploy blocks from Etherscan and write them as Go constant files:
+
+```bash
+REGISTRY_ADDRESS=0x<deployed_address> VERSION=1.0.0 npm run generate:sepolia
+REGISTRY_ADDRESS=0x<deployed_address> VERSION=1.0.0 npm run generate:mainnet
+```
+
+This produces `abi/testnet.go` and `abi/mainnet.go` respectively. Each file contains one `const` block with constants per contract in the format `{Network}{ContractName}{BlockNumber|Address|Bin|ABI}`. These files can be copied into the Bee node Go codebase.
+
 ---
 
 ## Bee node integration (Go)
@@ -155,8 +168,12 @@ ignition/
   parameters/
     mainnet.json                  Admin = mainnet Gnosis Safe
     sepolia.json                  Admin = testnet Gnosis Safe
+abi/
+  mainnet.go                       Generated Go constants (mainnet)
+  testnet.go                       Generated Go constants (testnet)
 scripts/
-  query-registry.ts               Query registry + Etherscan info
+  generate-go-bindings.ts          Generate abi/*.go from Etherscan
+  query-registry.ts                Query registry + Etherscan info
 test/
   BeeContractsRegistry.ts         Tests (node:test + viem assertions)
 ADDRESSES.md                       Contract addresses per network
