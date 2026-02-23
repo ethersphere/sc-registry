@@ -105,17 +105,6 @@ Both Sepolia and Mainnet use a Gnosis Safe multisig as admin, so all version reg
 5. Select **`registerVersion`**, fill in `version` = `"1.0.0"` and all 7 addresses from [ADDRESSES.md](ADDRESSES.md).
 6. **Create Batch > Review > Submit**. Other signers confirm and execute.
 
-### Alternative: raw calldata via cast
-
-```bash
-cast calldata \
-  "registerVersion(string,(address,address,address,address,address,address,address))" \
-  "1.0.0" \
-  "(0xdBF3Ea6F5beE45c02255B2c26a16F300502F68da,0x45a1502382541Cd610CC9068e88727426b696293,0x5069cdfB3D9E56d23B1cAeE83CE6109A7E4fd62d,0xda2a16EE889E7F04980A8d597b48c8D51B9518F4,0x47EeF336e7fE5bED98499A4696bce8f28c1B0a8b,0xc2d5a532cf69aa9a1378737d8ccdef884b6e7420,0x0FDc5429C50e2a39066D8A94F3e2D2476fcc3b85)"
-```
-
-Use this hex as the data field in Safe > **Send custom data**.
-
 ## Querying the registry
 
 ### Query script
@@ -128,16 +117,7 @@ REGISTRY_ADDRESS=0x<deployed_address> VERSION=1.0.0 npm run query:sepolia
 
 This will:
 1. Read the bundle from the registry on-chain
-2. For each contract address, fetch from Etherscan: contract name, ABI, bytecode, deploy block
-
-### Reading on-chain (cast)
-
-```bash
-cast call <REGISTRY_ADDRESS> \
-  "get(string)((address,address,address,address,address,address,address))" \
-  "1.0.0" \
-  --rpc-url $SEPOLIA_RPC_URL
-```
+2. For each contract address, fetch from Etherscan: contract name, ABI, both bytecodes, deploy block
 
 ### Reading on Etherscan
 
@@ -147,143 +127,7 @@ Go to the registry contract on Etherscan > **Contract > Read Contract > `get`** 
 
 ## Bee node integration (Go)
 
-This is how a Bee node (or any client) can use the registry to discover contract addresses and fetch their ABI/bytecode/deploy block at runtime.
-
-### Step 1: Read the registry
-
-The registry's `get(string)` function returns all 7 addresses for a given version. Call it via JSON-RPC `eth_call`:
-
-```bash
-# Encode the call: get("1.0.0")
-# Function selector: 0x693ec85e (keccak256 of "get(string)")
-# The string argument is ABI-encoded
-
-curl -s -X POST $SEPOLIA_RPC_URL \
-  -H "Content-Type: application/json" \
-  -d '{
-    "jsonrpc": "2.0",
-    "method": "eth_call",
-    "params": [{
-      "to": "<REGISTRY_ADDRESS>",
-      "data": "0x693ec85e00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000005312e302e30000000000000000000000000000000000000000000000000000000"
-    }, "latest"],
-    "id": 1
-  }'
-```
-
-The response `result` is an ABI-encoded tuple of 7 addresses. Decode it in Go with `abi.Arguments.Unpack()`.
-
-In Go, you'd use `abigen` or `go-ethereum`'s ABI package:
-
-```go
-registryABI, _ := abi.JSON(strings.NewReader(`[{"inputs":[{"name":"version","type":"string"}],"name":"get","outputs":[{"name":"","type":"tuple","components":[{"name":"bzzToken","type":"address"},{"name":"postageStamp","type":"address"},{"name":"redistribution","type":"address"},{"name":"staking","type":"address"},{"name":"redistributionPriceOracle","type":"address"},{"name":"simpleSwapFactory","type":"address"},{"name":"simpleSwapOracle","type":"address"}]}],"stateMutability":"view","type":"function"}]`))
-
-input, _ := registryABI.Pack("get", "1.0.0")
-result, _ := client.CallContract(ctx, ethereum.CallMsg{
-    To:   &registryAddress,
-    Data: input,
-}, nil)
-
-var bundle struct {
-    BzzToken                  common.Address
-    PostageStamp              common.Address
-    Redistribution            common.Address
-    Staking                   common.Address
-    RedistributionPriceOracle common.Address
-    SimpleSwapFactory         common.Address
-    SimpleSwapOracle          common.Address
-}
-registryABI.UnpackIntoInterface(&bundle, "get", result)
-```
-
-### Step 2: Fetch ABI, bytecodes, and deploy block from Etherscan
-
-For each address from the bundle, there are 4 things to fetch. Note that there are **two types of bytecode**:
-
-| | Runtime bytecode | Creation bytecode |
-|---|---|---|
-| **What** | The code stored on-chain at the contract address | The full deploy transaction input data |
-| **Contains** | Only the operational code (function dispatch, logic) | Constructor logic + constructor args + runtime code |
-| **When used** | Every time someone calls the contract | Only once, during deployment |
-| **How to get** | `eth_getCode` on the address | `input` field of the deploy transaction |
-| **Use case** | Verify on-chain code matches expected; interact with contract | Redeploy the same contract; reproduce exact deployment |
-
-#### 1. Get ABI + contract name (verified source)
-
-```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=contract\
-&action=getsourcecode\
-&address=<CONTRACT_ADDRESS>\
-&apikey=<ETHERSCAN_API_KEY>"
-```
-
-Response fields: `.result[0].ContractName`, `.result[0].ABI`
-
-#### 2. Get runtime bytecode (on-chain code)
-
-This is the operational bytecode currently stored at the address. Use this to verify the deployed code matches what you expect.
-
-```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=proxy\
-&action=eth_getCode\
-&address=<CONTRACT_ADDRESS>\
-&tag=latest\
-&apikey=<ETHERSCAN_API_KEY>"
-```
-
-Response field: `.result` (hex-encoded runtime bytecode)
-
-#### 3. Get deploy block + deploy tx hash (first tx to the address)
-
-```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=account\
-&action=txlist\
-&address=<CONTRACT_ADDRESS>\
-&startblock=0\
-&endblock=99999999\
-&page=1\
-&offset=1\
-&sort=asc\
-&apikey=<ETHERSCAN_API_KEY>"
-```
-
-Response fields: `.result[0].blockNumber`, `.result[0].hash`
-
-#### 4. Get creation bytecode (from the deploy transaction)
-
-Using the deploy tx hash from step 3, fetch the full transaction to get its `input` field. This is the creation bytecode: constructor code + constructor arguments appended at the end. You need this if you want to redeploy the same contract.
-
-```bash
-curl -s "https://api-sepolia.etherscan.io/api\
-?module=proxy\
-&action=eth_getTransactionByHash\
-&txhash=<DEPLOY_TX_HASH>\
-&apikey=<ETHERSCAN_API_KEY>"
-```
-
-Response field: `.result.input` (hex-encoded creation bytecode)
-
-### Etherscan API URLs
-
-| Network | API base URL |
-|---------|-------------|
-| Ethereum Mainnet | `https://api.etherscan.io/api` |
-| Sepolia | `https://api-sepolia.etherscan.io/api` |
-| Gnosis/xDai | `https://api.gnosisscan.io/api` |
-
-### Complete flow for a Bee node
-
-1. On startup, the node knows its own version (e.g. `"1.0.0"`) and the registry address (config/hardcoded).
-2. Call `registry.get("1.0.0")` via `eth_call` -- returns 7 addresses.
-3. If all zero, the version is not registered -- fail or fall back.
-4. For each non-zero address, fetch from Etherscan:
-   - **ABI** -- needed to encode/decode function calls and events.
-   - **Runtime bytecode** -- compare against expected hash to verify the on-chain contract is authentic.
-   - **Deploy block** -- set as `fromBlock` when scanning for past events, avoiding scanning from genesis.
-   - **Creation bytecode** -- only needed if the node wants to redeploy or fully reproduce the deployment.
+See **[BEE-INTEGRATION.md](BEE-INTEGRATION.md)** for the full guide: how a Bee node queries the registry via `eth_call`, decodes the 7 addresses with `go-ethereum/abi`, and fetches ABI, runtime/creation bytecode, and deploy block from Etherscan.
 
 ---
 
@@ -295,10 +139,10 @@ See `.env.example`. Copy to `.env` and set:
 |----------|-------------|-------------|
 | `SEPOLIA_RPC_URL` | Sepolia | RPC endpoint |
 | `MAINNET_RPC_URL` | Mainnet | RPC endpoint |
-| `PRIVATE_KEY` | Deploy + register (testnet) | Deployer wallet private key |
+| `PRIVATE_KEY` | Deploy | Deployer wallet private key |
 | `ETHERSCAN_API_KEY` | Verification + query script | Etherscan API key |
 
-> `PRIVATE_KEY` is only used for the initial deployment (and testnet registration). On mainnet, all admin operations go through Gnosis Safe.
+> `PRIVATE_KEY` is only used for the initial deployment. After that, all admin operations go through Gnosis Safe.
 
 ## Project layout
 
@@ -316,6 +160,7 @@ scripts/
 test/
   BeeContractsRegistry.ts         Tests (node:test + viem assertions)
 ADDRESSES.md                       Contract addresses per network
+BEE-INTEGRATION.md                 Bee node Go integration guide
 hardhat.config.ts                  Hardhat configuration
 .env.example                       Environment variable template
 ```
