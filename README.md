@@ -51,8 +51,6 @@ cp .env.example .env
 | `npm run deploy` | Deploy (simulated, no verify) |
 | `npm run deploy:sepolia` | Deploy to Sepolia + verify |
 | `npm run deploy:mainnet` | Deploy to Mainnet + verify |
-| `npm run register:sepolia` | Register testnet addresses (needs `REGISTRY_ADDRESS`) |
-| `npm run register:mainnet` | Register mainnet addresses (needs `REGISTRY_ADDRESS`) |
 | `npm run query:sepolia` | Query registry + fetch Etherscan info |
 | `npm run query:mainnet` | Query registry + fetch Etherscan info |
 
@@ -68,19 +66,9 @@ npm run deploy:mainnet
 
 After deploying, note the printed contract address.
 
-## Registering a version
+## Registering a version via Gnosis Safe
 
-### Via script (testnet -- deployer key = admin)
-
-On Sepolia the admin is a Gnosis Safe, so registration goes through the Safe UI (same as mainnet). For quick testing, you can also use the script if the deployer key has Safe signer access:
-
-```bash
-REGISTRY_ADDRESS=0x<deployed_address> npm run register:sepolia
-```
-
-The script has the Sepolia addresses hardcoded and will register version `"1.0.0"`. Override with `VERSION=2.0.0`.
-
-### Via Gnosis Safe (mainnet -- multisig)
+Both Sepolia and Mainnet use a Gnosis Safe multisig as admin, so all version registrations go through the Safe UI.
 
 1. Open your Safe at [app.safe.global](https://app.safe.global).
 2. Go to **New Transaction > Transaction Builder**.
@@ -325,7 +313,6 @@ ignition/
     sepolia.json                  Admin = testnet Gnosis Safe
 scripts/
   query-registry.ts               Query registry + Etherscan info
-  register-version.ts             Register addresses (testnet direct / mainnet via Safe)
 test/
   BeeContractsRegistry.ts         Tests (node:test + viem assertions)
 ADDRESSES.md                       Contract addresses per network
