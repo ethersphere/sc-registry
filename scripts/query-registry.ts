@@ -73,9 +73,17 @@ interface ContractInfo {
   deployTxHash: string;
 }
 
+const RATE_LIMIT_MS = 350;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 function etherscanUrl(chainId: number, params: Record<string, string>): string {
   const qs = new URLSearchParams({ chainid: String(chainId), ...params, apikey: ETHERSCAN_API_KEY });
   return `${ETHERSCAN_V2_BASE}?${qs}`;
+}
+
+async function throttledFetch(url: string): Promise<Response> {
+  await sleep(RATE_LIMIT_MS);
+  return fetch(url);
 }
 
 async function fetchContractInfo(
@@ -83,7 +91,7 @@ async function fetchContractInfo(
   address: string,
 ): Promise<ContractInfo> {
   // 1. Source code + ABI (verified contracts)
-  const sourceResp = await fetch(etherscanUrl(chainId, { module: "contract", action: "getsourcecode", address }));
+  const sourceResp = await throttledFetch(etherscanUrl(chainId, { module: "contract", action: "getsourcecode", address }));
   const sourceJson = (await sourceResp.json()) as {
     status: string;
     result: Array<{ ContractName: string; ABI: string }>;
@@ -97,14 +105,14 @@ async function fetchContractInfo(
   }
 
   // 2. Runtime bytecode (what lives at the address now)
-  const codeResp = await fetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getCode", address, tag: "latest" }));
+  const codeResp = await throttledFetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getCode", address, tag: "latest" }));
   const codeJson = (await codeResp.json()) as { result: string };
   const runtimeBytecode = codeJson.result ?? "0x";
 
   // 3. Deploy tx (first tx to this address) -- gives us block + tx hash
   let deployBlock = "unknown";
   let deployTxHash = "unknown";
-  const txResp = await fetch(etherscanUrl(chainId, { module: "account", action: "txlist", address, startblock: "0", endblock: "99999999", page: "1", offset: "1", sort: "asc" }));
+  const txResp = await throttledFetch(etherscanUrl(chainId, { module: "account", action: "txlist", address, startblock: "0", endblock: "99999999", page: "1", offset: "1", sort: "asc" }));
   const txJson = (await txResp.json()) as {
     status: string;
     result: Array<{ blockNumber: string; hash: string }>;
@@ -117,7 +125,7 @@ async function fetchContractInfo(
   // 4. Creation bytecode (from the deploy transaction's input data)
   let creationBytecode = "0x";
   if (deployTxHash !== "unknown") {
-    const txDetailResp = await fetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getTransactionByHash", txhash: deployTxHash }));
+    const txDetailResp = await throttledFetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getTransactionByHash", txhash: deployTxHash }));
     const txDetailJson = (await txDetailResp.json()) as {
       result: { input: string } | null;
     };

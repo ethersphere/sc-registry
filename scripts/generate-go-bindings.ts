@@ -95,16 +95,24 @@ interface ContractData {
   address: string;
 }
 
+const RATE_LIMIT_MS = 350;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 function etherscanUrl(chainId: number, params: Record<string, string>): string {
   const qs = new URLSearchParams({ chainid: String(chainId), ...params, apikey: ETHERSCAN_API_KEY });
   return `${ETHERSCAN_V2_BASE}?${qs}`;
+}
+
+async function throttledFetch(url: string): Promise<Response> {
+  await sleep(RATE_LIMIT_MS);
+  return fetch(url);
 }
 
 async function fetchContractData(
   chainId: number,
   address: string,
 ): Promise<ContractData> {
-  const sourceResp = await fetch(etherscanUrl(chainId, { module: "contract", action: "getsourcecode", address }));
+  const sourceResp = await throttledFetch(etherscanUrl(chainId, { module: "contract", action: "getsourcecode", address }));
   const sourceJson = (await sourceResp.json()) as {
     status: string;
     result: Array<{ ContractName: string; ABI: string }>;
@@ -117,12 +125,12 @@ async function fetchContractData(
     abi = sourceJson.result[0].ABI || "[]";
   }
 
-  const codeResp = await fetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getCode", address, tag: "latest" }));
+  const codeResp = await throttledFetch(etherscanUrl(chainId, { module: "proxy", action: "eth_getCode", address, tag: "latest" }));
   const codeJson = (await codeResp.json()) as { result: string };
   const runtimeBytecode = codeJson.result ?? "0x";
 
   let deployBlock = 0;
-  const txResp = await fetch(etherscanUrl(chainId, { module: "account", action: "txlist", address, startblock: "0", endblock: "99999999", page: "1", offset: "1", sort: "asc" }));
+  const txResp = await throttledFetch(etherscanUrl(chainId, { module: "account", action: "txlist", address, startblock: "0", endblock: "99999999", page: "1", offset: "1", sort: "asc" }));
   const txJson = (await txResp.json()) as {
     status: string;
     result: Array<{ blockNumber: string }>;
