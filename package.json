@@ -9,7 +9,8 @@
     "test:coverage": "hardhat test --coverage",
     "clean": "hardhat clean",
     "deploy": "hardhat ignition deploy ignition/modules/Counter.ts",
-    "deploy:sepolia": "hardhat ignition deploy ignition/modules/Counter.ts --network sepolia",
+    "deploy:sepolia": "hardhat ignition deploy ignition/modules/Counter.ts --network sepolia --verify",
+    "deploy:mainnet": "hardhat ignition deploy ignition/modules/Counter.ts --network mainnet --verify",
     "deploy:localhost": "hardhat ignition deploy ignition/modules/Counter.ts --network localhost"
   },
   "devDependencies": {

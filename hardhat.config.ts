@@ -33,10 +33,9 @@ export default defineConfig({
       accounts: [configVariable("PRIVATE_KEY")],
     },
   },
-  etherscan: {
-    apiKey: {
-      sepolia: configVariable("ETHERSCAN_API_KEY", "{variable}"),
-      mainnet: configVariable("ETHERSCAN_API_KEY", "{variable}"),
+  verify: {
+    etherscan: {
+      apiKey: configVariable("ETHERSCAN_API_KEY"),
     },
   },
 });
