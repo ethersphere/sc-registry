@@ -127,20 +127,20 @@ Go to the registry contract on Etherscan > **Contract > Read Contract > `get`** 
 
 ## Generating Go bindings
 
-Fetch ABIs, runtime bytecodes, and deploy blocks from Etherscan and write them as Go constant files:
+Generate Go constant files containing ABIs, runtime bytecodes, deploy blocks, and addresses for each contract in the registry bundle:
 
 ```bash
-REGISTRY_ADDRESS=0x<deployed_address> VERSION=1.0.0 npm run generate:sepolia
+REGISTRY_ADDRESS=0x<deployed_address> VERSION=0.0.1 npm run generate:sepolia
 REGISTRY_ADDRESS=0x<deployed_address> VERSION=1.0.0 npm run generate:mainnet
 ```
 
-This produces `abi/testnet.go` and `abi/mainnet.go` respectively. Each file contains one `const` block with constants per contract in the format `{Network}{ContractName}{BlockNumber|Address|Bin|ABI}`. These files can be copied into the Bee node Go codebase.
+This produces `abi/testnet.go` and `abi/mainnet.go` respectively. Each file contains one `const` block with constants per contract in the format `{Network}{ContractName}{BlockNumber|Address|Bin|ABI}`. These files are committed and copied into the Bee node Go codebase so that ABIs and bytecodes are baked in at compile time -- no Etherscan dependency at runtime. See [BEE-INTEGRATION.md](BEE-INTEGRATION.md) for details on the trust model.
 
 ---
 
 ## Bee node integration (Go)
 
-See **[BEE-INTEGRATION.md](BEE-INTEGRATION.md)** for the full guide: how a Bee node queries the registry via `eth_call`, decodes the 7 addresses with `go-ethereum/abi`, and fetches ABI, runtime/creation bytecode, and deploy block from Etherscan.
+See **[BEE-INTEGRATION.md](BEE-INTEGRATION.md)** for the full guide: how the Bee node uses the generated `abi/*.go` files for ABIs, bytecodes, and deploy blocks (no Etherscan dependency at runtime), and verifies on-chain bytecode via `eth_getCode`.
 
 ---
 
