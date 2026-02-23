@@ -114,10 +114,9 @@ registryABI.UnpackIntoInterface(&bundle, "get", result)
 ABIs and deploy blocks are already available as compiled-in constants:
 
 ```go
-import "github.com/ethersphere/bee/pkg/swap"
-
-postageABI, _ := abi.JSON(strings.NewReader(swap.MainnetPostageStampABI))
-fromBlock := swap.MainnetPostageStampBlockNumber
+// Import the package where you place the generated mainnet.go / testnet.go files.
+postageABI, _ := abi.JSON(strings.NewReader(MainnetPostageStampABI))
+fromBlock := MainnetPostageStampBlockNumber
 ```
 
 No Etherscan call needed. The ABI is baked into the binary at compile time.
@@ -128,7 +127,7 @@ To ensure the contract at a given address hasn't been tampered with, compare the
 
 ```go
 onChainCode, _ := client.CodeAt(ctx, bundle.PostageStamp, nil)
-expectedCode := common.FromHex(swap.MainnetPostageStampBin)
+expectedCode := common.FromHex(MainnetPostageStampBin)
 
 if !bytes.Equal(onChainCode, expectedCode) {
     log.Fatal("on-chain bytecode mismatch for PostageStamp")
